@@ -44,6 +44,18 @@ Le site est entièrement statique et se trouve dans le dossier `docs/`.
 3. Après 1 à 2 minutes, l'app est disponible sur `https://<votre-pseudo>.github.io/<nom-du-depot>/`.
 4. Sur le téléphone, ouvrez ce lien puis « Ajouter à l'écran d'accueil ».
 
+## Publier une mise à jour
+
+Avant chaque publication, changez le numéro de version :
+
+```bash
+npm run bump
+```
+
+Cela met à jour `docs/version.json`, `APP_VERSION` dans `docs/js/app.js` et le cache du service worker.
+Les utilisateurs (y compris ceux qui ont installé l'app sur l'écran d'accueil) verront alors
+« ✨ Nouvelle version disponible — Mettre à jour » en revenant sur l'app.
+
 ## Développement
 
 ```bash

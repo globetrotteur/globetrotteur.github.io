@@ -1,5 +1,5 @@
 // Service worker : l'app fonctionne hors-ligne une fois chargée (sauf l'IA).
-const CACHE = 'globetrotter-v4';
+const CACHE = 'globetrotter-202612110900';
 const ASSETS = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/store.js', 'js/map.js', 'js/trips.js', 'js/ai.js', 'js/ui.js', 'js/planner.js', 'js/places-europe.js', 'js/places-world.js',
@@ -18,10 +18,12 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).then((res) => {
+    // « no-cache » : on revalide auprès de GitHub à chaque fois (réponse 304 légère si rien n'a changé).
+    fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
+      if (!res.ok) return res;
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(e.request, copy));
       return res;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true }))
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('index.html')))
   );
 });

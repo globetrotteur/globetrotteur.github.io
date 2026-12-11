@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "build:data": "node scripts/build-data.mjs",
-    "build:sdk": "esbuild scripts/anthropic-entry.js --bundle --format=esm --minify --platform=browser --outfile=docs/vendor/anthropic.mjs"
+    "build:sdk": "esbuild scripts/anthropic-entry.js --bundle --format=esm --minify --platform=browser --outfile=docs/vendor/anthropic.mjs",
+    "bump": "node scripts/bump-version.mjs"
   },
   "keywords": [],
   "author": "",

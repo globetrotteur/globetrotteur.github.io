@@ -244,6 +244,45 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
+// ---------- Mises à jour ----------
+// À chaque publication, APP_VERSION et version.json sont changés ensemble (npm run bump).
+const APP_VERSION = '202612110900';
+let updateShown = false;
+async function checkForUpdate() {
+  if (updateShown || !navigator.onLine) return;
+  try {
+    const res = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const { version } = await res.json();
+    if (!version || version === APP_VERSION) return;
+    // Évite de réafficher le message en boucle si le navigateur sert encore l'ancienne version.
+    const snoozed = sessionStorage.getItem('gt-update-snooze');
+    if (snoozed === version) return;
+    showUpdateBanner(version);
+  } catch { /* hors-ligne : on réessaiera plus tard */ }
+}
+function showUpdateBanner(version) {
+  updateShown = true;
+  const bar = $('#update-banner');
+  bar.hidden = false;
+  $('#update-now').onclick = async () => {
+    $('#update-now').textContent = 'Mise à jour…';
+    sessionStorage.setItem('gt-update-snooze', version);
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      await reg?.update();
+      const keys = await caches?.keys?.() || [];
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    } catch { /* rien de bloquant */ }
+    location.reload();
+  };
+  $('#update-later').onclick = () => { bar.hidden = true; sessionStorage.setItem('gt-update-snooze', version); };
+}
+setTimeout(checkForUpdate, 3000);
+setInterval(checkForUpdate, 30 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
+window.addEventListener('online', checkForUpdate);
+
 // ---------- Démarrage ----------
 (async function start() {
   initSheet();
