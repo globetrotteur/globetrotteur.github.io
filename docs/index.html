@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+  <meta name="theme-color" content="#0f3d5e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Globetrotter">
+  <meta name="description" content="Votre carte du monde : pays visités, envies de voyage, et itinéraires proposés par l'IA.">
+  <title>Globetrotter</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app">
+    <!-- ============ ONGLET CARTE ============ -->
+    <section id="tab-map" class="tab active" aria-label="Carte">
+      <div id="map"></div>
+
+      <div class="map-top">
+        <div class="search">
+          <span class="search-ico" aria-hidden="true">🔎</span>
+          <input id="country-search" type="search" placeholder="Rechercher un pays…" autocomplete="off">
+          <div id="search-results" class="search-results" hidden></div>
+        </div>
+        <button class="stats-card" id="stats-card" aria-label="Voir mes listes de pays">
+          <div><b id="stat-visited">0</b><span>visités</span></div>
+          <div><b id="stat-percent">0%</b><span>du monde</span></div>
+          <div><b id="stat-wish">0</b><span>envies</span></div>
+          <div class="stats-more">Listes ›</div>
+        </button>
+      </div>
+
+      <div class="map-bottom">
+        <div class="legend">
+          <span><i class="dot visited"></i>Visité</span>
+          <span><i class="dot wish"></i>J'aimerais y aller</span>
+          <span><i class="dot none"></i>Autres</span>
+        </div>
+        <div class="paint" role="group" aria-label="Mode de saisie">
+          <div class="paint-label">Toucher un pays pour :</div>
+          <div class="paint-buttons">
+            <button data-paint="ask" class="active">Choisir</button>
+            <button data-paint="visited">✅ Visité</button>
+            <button data-paint="wish">⭐ Envie</button>
+            <button data-paint="none">✖ Effacer</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ONGLET VOYAGES ============ -->
+    <section id="tab-trips" class="tab" aria-label="Mes voyages">
+      <header class="page-head">
+        <h1>Mes voyages</h1>
+        <div class="segmented" role="tablist">
+          <button data-seg="future" class="active" role="tab">✈️ Futurs</button>
+          <button data-seg="past" role="tab">📸 Passés</button>
+        </div>
+      </header>
+      <div id="trips-list" class="page-body"></div>
+      <button id="fab-add" class="fab" aria-label="Ajouter un voyage">＋</button>
+    </section>
+
+    <!-- ============ ONGLET RÉGLAGES ============ -->
+    <section id="tab-settings" class="tab" aria-label="Réglages">
+      <header class="page-head"><h1>Réglages</h1></header>
+      <div class="page-body">
+        <div class="card">
+          <h2>🤖 Assistant IA (Claude)</h2>
+          <p class="muted">Pour générer des itinéraires, collez votre clé API Anthropic. Elle reste <b>uniquement sur cet appareil</b> (stockage local du navigateur) et sert seulement à appeler l'API d'Anthropic.</p>
+          <label class="field">Clé API
+            <input id="api-key" type="password" placeholder="sk-ant-…" autocomplete="off">
+          </label>
+          <label class="field">Modèle
+            <select id="api-model">
+              <option value="claude-opus-5-5">Claude Opus 5.5 — meilleure qualité</option>
+              <option value="claude-sonnet-5-5">Claude Sonnet 5.5 — rapide et moins cher</option>
+              <option value="claude-haiku-5-5">Claude Haiku 5.5 — le plus économique</option>
+            </select>
+          </label>
+          <button id="save-key" class="btn primary">Enregistrer</button>
+          <p class="muted small">Sans clé, l'application propose un itinéraire de base hors-ligne, que vous pouvez modifier à la main. Créer une clé : console.anthropic.com</p>
+        </div>
+        <div class="card">
+          <h2>💾 Mes données</h2>
+          <p class="muted">Tout est enregistré sur votre téléphone. Faites une sauvegarde pour changer d'appareil.</p>
+          <div class="row-btns">
+            <button id="export-data" class="btn">Exporter</button>
+            <label class="btn">Importer<input id="import-data" type="file" accept="application/json" hidden></label>
+          </div>
+          <button id="reset-data" class="btn danger ghost">Tout effacer</button>
+        </div>
+        <div class="card">
+          <h2>📱 Installer l'app</h2>
+          <p class="muted"><b>iPhone</b> : Safari → bouton Partager → « Sur l'écran d'accueil ».<br><b>Android</b> : Chrome → menu ⋮ → « Installer l'application ».</p>
+          <button id="install-btn" class="btn primary" hidden>Installer Globetrotter</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ BARRE D'ONGLETS ============ -->
+    <nav class="tabbar">
+      <button data-tab="map" class="active"><span>🗺️</span>Carte</button>
+      <button data-tab="trips"><span>🧳</span>Voyages</button>
+      <button data-tab="settings"><span>⚙️</span>Réglages</button>
+    </nav>
+  </div>
+
+  <!-- Feuille modale réutilisable -->
+  <div id="sheet-backdrop" class="sheet-backdrop" hidden></div>
+  <div id="sheet" class="sheet" role="dialog" aria-modal="true" hidden>
+    <div class="sheet-grip"></div>
+    <div id="sheet-content"></div>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="vendor/leaflet.js"></script>
+  <script src="vendor/topojson-client.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

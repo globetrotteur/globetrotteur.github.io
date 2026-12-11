@@ -1,0 +1,22 @@
+{
+  "name": "globetrotter",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build:data": "node scripts/build-data.mjs",
+    "build:sdk": "esbuild scripts/anthropic-entry.js --bundle --format=esm --minify --platform=browser --outfile=docs/vendor/anthropic.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "countries-list": "^3.4.1",
+    "esbuild": "^0.28.2",
+    "i18n-iso-countries": "^7.14.0",
+    "leaflet": "^1.9.4",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  }
+}
