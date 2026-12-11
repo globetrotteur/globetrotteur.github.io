@@ -247,3 +247,7 @@ button.chip.on { background: var(--brand); color: #fff; border-color: var(--bran
 .update-banner span { flex: 1; }
 .update-banner .ghost { color: #cfe0ee; }
 .update-banner[hidden] { display: none; }
+.city-sugg { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.city-sugg .chip.city { padding: 6px 10px; font-size: 13px; background: #eef5fc; border-color: #cfe0f2; color: #1b5f99; }
+.city-sugg .chip.more { padding: 6px 10px; font-size: 13px; color: var(--accent); }
+.city-input { display: block; width: 100%; margin-top: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 16px; background: #fff; font-weight: 400; color: var(--ink); }

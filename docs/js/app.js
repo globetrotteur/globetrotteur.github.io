@@ -246,7 +246,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 
 // ---------- Mises à jour ----------
 // À chaque publication, APP_VERSION et version.json sont changés ensemble (npm run bump).
-const APP_VERSION = '202612110900';
+const APP_VERSION = '202612110935';
 let updateShown = false;
 async function checkForUpdate() {
   if (updateShown || !navigator.onLine) return;

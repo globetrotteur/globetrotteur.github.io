@@ -6,7 +6,8 @@
   "scripts": {
     "build:data": "node scripts/build-data.mjs",
     "build:sdk": "esbuild scripts/anthropic-entry.js --bundle --format=esm --minify --platform=browser --outfile=docs/vendor/anthropic.mjs",
-    "bump": "node scripts/bump-version.mjs"
+    "bump": "node scripts/bump-version.mjs",
+    "build:cities": "node scripts/build-cities.mjs"
   },
   "keywords": [],
   "author": "",
@@ -19,5 +20,8 @@
     "leaflet": "^1.9.4",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "all-the-cities": "^3.1.0"
   }
 }

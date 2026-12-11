@@ -78,18 +78,69 @@ function countryPicker(container, selected, onChange) {
   const input = container.querySelector('.cp-input');
   const list = container.querySelector('.picker-list');
   const draw = () => {
-    chips.innerHTML = selected.map((c) => `<span class="chip">${flag(c)} ${esc(countryName(c))} <button data-rm="${c}" style="border:0;background:none;padding:0 2px">✕</button></span>`).join('');
+    chips.innerHTML = selected.map((c) => `<span class="chip">${flag(c)} ${esc(countryName(c))} <button type="button" data-rm="${c}" style="border:0;background:none;padding:0 2px" aria-label="Retirer">✕</button></span>`).join('');
     chips.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => { selected.splice(selected.indexOf(b.dataset.rm), 1); draw(); onChange?.(); });
   };
   input.addEventListener('input', () => {
     const res = searchCountries(input.value, 6).filter((c) => !selected.includes(c.code));
     list.hidden = !res.length;
-    list.innerHTML = res.map((c) => `<button data-c="${c.code}">${flag(c.code)} ${esc(c.name)}<span>＋</span></button>`).join('');
+    list.innerHTML = res.map((c) => `<button type="button" data-c="${c.code}">${flag(c.code)} ${esc(c.name)}<span>＋</span></button>`).join('');
     list.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => {
       selected.push(b.dataset.c); input.value = ''; list.hidden = true; draw(); onChange?.(b.dataset.c);
     });
   });
+  // Entrée = ajouter le premier pays proposé (et ne pas enregistrer le formulaire).
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    list.querySelector('[data-c]')?.click();
+  });
   draw();
+}
+
+// La touche Entrée dans un champ ne doit jamais enregistrer le formulaire par erreur.
+function noEnterSubmit(form) {
+  form.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+    e.preventDefault();
+    // Dans les champs d'ajout (pays, villes) on garde le clavier ouvert pour en saisir d'autres.
+    if (!e.target.matches('.cp-input, .city-input')) e.target.blur();
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Villes proposées selon les pays choisis (docs/data/cities.json)
+let CITIES = null;
+async function loadCities() {
+  if (!CITIES) { try { CITIES = await fetch('data/cities.json').then((r) => r.json()); } catch { CITIES = {}; } }
+  return CITIES;
+}
+const sameCity = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * Affiche des puces de villes pour les pays sélectionnés et remplit la liste d'autocomplétion.
+ * Renvoie une fonction à rappeler quand les pays ou les villes choisies changent.
+ */
+function citySuggest(box, datalist, getCountries, isUsed, onPick) {
+  let expanded = false;
+  const draw = async () => {
+    const codes = getCountries();
+    if (!codes.length) { box.innerHTML = '<p class="muted small" style="margin:6px 0">Ajoutez un pays pour voir des suggestions de villes.</p>'; datalist.innerHTML = ''; return; }
+    const data = await loadCities();
+    // On alterne les pays pour que chacun ait des suggestions visibles.
+    const lists = codes.map((c) => (data[c] || []).map((n) => ({ n, c })));
+    const all = [];
+    for (let i = 0; lists.some((l) => i < l.length); i++) lists.forEach((l) => l[i] && all.push(l[i]));
+    datalist.innerHTML = all.map((x) => `<option value="${esc(x.n)}">`).join('');
+    const avail = all.filter((x) => !isUsed(x.n));
+    const limit = expanded ? avail.length : 12;
+    const shown = avail.slice(0, limit);
+    box.innerHTML = avail.length ? `<div class="city-sugg"><span class="muted small">Suggestions :</span>${shown.map((x) => `<button type="button" class="chip city" data-city="${esc(x.n)}">${codes.length > 1 ? flag(x.c) + ' ' : ''}＋ ${esc(x.n)}</button>`).join('')}${avail.length > shown.length ? `<button type="button" class="chip more" data-more>Voir plus (${avail.length - shown.length})</button>` : expanded && avail.length > 12 ? '<button type="button" class="chip more" data-less>Voir moins</button>' : ''}</div>` : '';
+    box.querySelectorAll('[data-city]').forEach((b) => b.onclick = () => { onPick(b.dataset.city); draw(); });
+    box.querySelector('[data-more]')?.addEventListener('click', () => { expanded = true; draw(); });
+    box.querySelector('[data-less]')?.addEventListener('click', () => { expanded = false; draw(); });
+  };
+  return draw;
 }
 
 function stepper(name, value, min, max) {
@@ -112,6 +163,7 @@ export function openFutureForm(existing, preset = {}) {
     id: uid(), type: 'future', destination: preset.destination || '', countries: preset.countries || [],
     startDate: '', days: 7, budget: 1500, currency: '€', travelers: 2, interests: ['Culture', 'Gastronomie'], pace: 'équilibré', wishes: '',
   };
+  t.cities = t.cities || [];
   openSheet((el) => {
     el.innerHTML = `${sheetHead(existing ? 'Modifier le voyage' : 'Nouveau voyage ✈️')}
       <form id="ff">
@@ -119,6 +171,12 @@ export function openFutureForm(existing, preset = {}) {
           <input name="destination" required placeholder="Ex. Japon, Tokyo et Kyoto" value="${esc(t.destination)}" autocomplete="off">
         </label>
         <div class="field">Pays concernés <span class="muted">(pour la carte)</span><div id="ff-countries"></div></div>
+        <div class="field">Villes / étapes <span class="muted">(facultatif, dans l'ordre)</span>
+          <div class="chips" id="ff-cities-sel"></div>
+          <div id="ff-city-sugg"></div>
+          <input type="search" id="ff-city-input" list="dl-cities" placeholder="Ajouter une ville…" autocomplete="off" class="city-input">
+          <datalist id="dl-cities"></datalist>
+        </div>
         <div class="grid2">
           <label class="field">Durée (jours)${stepper('days', t.days, 1, 30)}</label>
           <label class="field">Voyageurs${stepper('travelers', t.travelers, 1, 12)}</label>
@@ -137,8 +195,27 @@ export function openFutureForm(existing, preset = {}) {
       </form>`;
     bindClose(el); bindSteppers(el);
     const destInput = el.querySelector('[name=destination]');
+    noEnterSubmit(el.querySelector('#ff'));
+    const selEl = el.querySelector('#ff-cities-sel');
+    const cityInput = el.querySelector('#ff-city-input');
+    const drawSel = () => {
+      selEl.innerHTML = t.cities.map((c, i) => `<span class="chip">📍 ${esc(c)} <button type="button" data-rmc="${i}" style="border:0;background:none;padding:0 2px" aria-label="Retirer">✕</button></span>`).join('');
+      selEl.querySelectorAll('[data-rmc]').forEach((b) => b.onclick = () => { t.cities.splice(+b.dataset.rmc, 1); drawSel(); drawSugg(); });
+    };
+    const addCity = (name) => {
+      name = name.trim();
+      if (name && !t.cities.some((c) => sameCity(c, name))) t.cities.push(name);
+      drawSel();
+    };
+    const drawSugg = citySuggest(el.querySelector('#ff-city-sugg'), el.querySelector('#dl-cities'),
+      () => t.countries, (n) => t.cities.some((c) => sameCity(c, n)), addCity);
+    const commitCity = () => { if (!cityInput.value.trim()) return; addCity(cityInput.value); cityInput.value = ''; drawSugg(); };
+    cityInput.addEventListener('change', commitCity);
+    cityInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') commitCity(); });
+    drawSel(); drawSugg();
     countryPicker(el.querySelector('#ff-countries'), t.countries, (added) => {
       if (added && !destInput.value.trim()) destInput.value = countryName(added);
+      drawSugg();
     });
     el.querySelectorAll('#ff-int [data-i]').forEach((b) => b.onclick = () => {
       b.classList.toggle('on');
@@ -150,6 +227,7 @@ export function openFutureForm(existing, preset = {}) {
     });
     const collect = () => {
       const f = new FormData(el.querySelector('#ff'));
+      if (cityInput.value.trim()) { addCity(cityInput.value); cityInput.value = ''; }
       Object.assign(t, {
         destination: f.get('destination').trim(), days: Math.max(1, Math.min(30, +f.get('days') || 1)),
         travelers: Math.max(1, +f.get('travelers') || 1), budget: Math.max(0, +f.get('budget') || 0),
@@ -265,6 +343,7 @@ export function openFutureDetail(id) {
         <span class="chip">⏱️ ${t.days} jours</span>
         <span class="chip">👥 ${t.travelers}</span>
         <span class="chip">💰 ${money(t.budget, t.currency)}</span>
+        ${t.cities?.length ? `<span class="chip">📍 ${t.cities.map(esc).join(' → ')}</span>` : ''}
         ${t.interests.map((i) => `<span class="chip">${esc(i)}</span>`).join('')}
       </div>
       ${body}
@@ -405,6 +484,8 @@ export function openPastForm(existing, preset) {
           <label class="field">Durée (jours)${stepper('days', t.days, 1, 365)}</label>
         </div>
         <div class="field">Mon parcours <span class="muted">(étapes dans l'ordre, nuits facultatives)</span>
+          <div id="pf-city-sugg"></div>
+          <datalist id="dl-cities"></datalist>
           <ol class="route" id="pf-route"></ol>
           <button type="button" class="btn small" id="pf-add-stop">＋ Ajouter une étape</button>
         </div>
@@ -413,9 +494,10 @@ export function openPastForm(existing, preset) {
         <button class="btn primary block" type="submit">💾 Enregistrer</button>
       </form>`;
     bindClose(el); bindSteppers(el);
-    countryPicker(el.querySelector('#pf-countries'), t.countries);
+    noEnterSubmit(el.querySelector('#pf'));
 
     const routeEl = el.querySelector('#pf-route');
+    let drawSugg = null;
     const syncRoute = () => {
       routeEl.querySelectorAll('li').forEach((li, i) => {
         t.route[i].place = li.querySelector('.place').value;
@@ -425,7 +507,7 @@ export function openPastForm(existing, preset) {
     const drawRoute = () => {
       routeEl.innerHTML = t.route.map((r, i) => `<li>
         <span class="pin">${i + 1}</span>
-        <input class="place" placeholder="Ville / lieu" value="${esc(r.place)}">
+        <input class="place" list="dl-cities" placeholder="Ville / lieu" value="${esc(r.place)}" autocomplete="off">
         <input class="nights" type="number" inputmode="numeric" min="0" placeholder="nuits" value="${esc(r.nights)}">
         <button type="button" class="mini" data-up="${i}" aria-label="Monter">↑</button>
         <button type="button" class="mini" data-rm="${i}" aria-label="Retirer">✕</button>
@@ -435,10 +517,22 @@ export function openPastForm(existing, preset) {
         [t.route[i - 1], t.route[i]] = [t.route[i], t.route[i - 1]]; drawRoute();
       });
       routeEl.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => {
-        syncRoute(); t.route.splice(+b.dataset.rm, 1); if (!t.route.length) t.route.push({ place: '', nights: '' }); drawRoute();
+        syncRoute(); t.route.splice(+b.dataset.rm, 1); if (!t.route.length) t.route.push({ place: '', nights: '' }); drawRoute(); drawSugg?.();
       });
     };
     drawRoute();
+    // Toucher une ville suggérée : elle remplit la première étape vide, sinon une nouvelle étape est ajoutée.
+    drawSugg = citySuggest(el.querySelector('#pf-city-sugg'), el.querySelector('#dl-cities'), () => t.countries,
+      (n) => { syncRoute(); return t.route.some((r) => sameCity(r.place, n)); },
+      (n) => {
+        syncRoute();
+        const empty = t.route.find((r) => !r.place.trim());
+        if (empty) empty.place = n; else t.route.push({ place: n, nights: '' });
+        drawRoute();
+      });
+    routeEl.addEventListener('change', () => drawSugg());
+    countryPicker(el.querySelector('#pf-countries'), t.countries, () => drawSugg());
+    drawSugg();
     el.querySelector('#pf-add-stop').onclick = () => {
       syncRoute(); t.route.push({ place: '', nights: '' }); drawRoute();
       routeEl.querySelector('li:last-child .place').focus();

@@ -61,6 +61,7 @@ function tripBrief(trip) {
     `Destination : ${trip.destination}`,
     trip.startDate ? `Date de départ : ${trip.startDate}` : null,
     `Durée : ${trip.days} jour(s)`,
+    trip.cities?.length ? `Villes / étapes souhaitées, dans l'ordre : ${trip.cities.join(', ')}` : null,
     `Budget total sur place : ${trip.budget} ${trip.currency} pour ${trip.travelers} voyageur(s)`,
     trip.interests?.length ? `Centres d'intérêt : ${trip.interests.join(', ')}` : null,
     `Rythme souhaité : ${trip.pace || 'équilibré'}`,

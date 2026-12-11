@@ -22,6 +22,7 @@ Application mobile (web app installable) pour colorier sa carte du monde et pré
   - Suivi du budget (coût estimé vs budget).
   - « Voyage terminé » le transforme en voyage passé.
 - **Passés** : nom, pays, date, durée, **parcours** (étapes dans l'ordre avec nombre de nuits), **note sur 5 étoiles** et souvenirs. Les pays sont automatiquement cochés sur la carte.
+- **Villes suggérées** : dans les deux formulaires, l'app propose les villes des pays choisis (puces à toucher + autocomplétion). Liste générée par `npm run build:cities` (GeoNames via `all-the-cities`, noms français pour les grandes villes).
 
 **⚙️ Réglages** : clé API, choix du modèle, export / import des données (sauvegarde), installation sur l'écran d'accueil.
 

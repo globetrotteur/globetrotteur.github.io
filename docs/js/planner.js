@@ -63,15 +63,28 @@ export function findDestination(trip) {
 }
 
 function chooseCities(data, trip) {
-  const w = words(`${trip.destination} ${trip.wishes || ''}`);
-  const mentioned = data.cities.filter((c) => words(c.n).some((x) => w.includes(x)));
-  const pool = mentioned.length ? mentioned : data.cities;
-  const maxCities = Math.max(1, Math.floor(trip.days / 2));
+  let pool;
+  const picked = (trip.cities || []).filter((c) => c.trim());
+  if (picked.length) {
+    // Villes choisies par l'utilisateur, dans son ordre ; celles absentes de la base reçoivent des idées générales.
+    pool = [];
+    picked.forEach((name) => {
+      const known = data.cities.find((c) => norm(c.n) === norm(name) || words(c.n).some((x) => words(name).includes(x)));
+      const city = known || { n: name, d: 2, a: [] };
+      if (!pool.includes(city)) pool.push(city);
+    });
+  } else {
+    const w = words(`${trip.destination} ${trip.wishes || ''}`);
+    const mentioned = data.cities.filter((c) => words(c.n).some((x) => w.includes(x)));
+    pool = mentioned.length ? mentioned : data.cities;
+  }
+  const maxCities = picked.length ? trip.days : Math.max(1, Math.floor(trip.days / 2));
+  const minStay = picked.length ? 1 : 2;
   const chosen = [];
   let used = 0;
   for (const c of pool) {
     if (chosen.length >= maxCities) break;
-    if (chosen.length && used + Math.min(c.d, 2) > trip.days) break;
+    if (chosen.length && used + Math.min(c.d, minStay) > trip.days) break;
     chosen.push({ ...c, days: Math.min(c.d, Math.max(1, trip.days - used)) });
     used += chosen[chosen.length - 1].days;
   }
