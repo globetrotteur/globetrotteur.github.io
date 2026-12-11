@@ -72,8 +72,9 @@
       <header class="page-head"><h1>Réglages</h1></header>
       <div class="page-body">
         <div class="card">
-          <h2>🤖 Assistant IA (Claude)</h2>
-          <p class="muted">Pour générer des itinéraires, collez votre clé API Anthropic. Elle reste <b>uniquement sur cet appareil</b> (stockage local du navigateur) et sert seulement à appeler l'API d'Anthropic.</p>
+          <h2>🧭 Planificateur d'itinéraires</h2>
+          <p class="muted">Par défaut, Globetrotter construit <b>gratuitement</b> vos itinéraires à partir d'une base de vrais lieux (plus de 50 pays), selon votre budget, vos envies et votre rythme.</p>
+          <p class="muted"><b>Facultatif</b> — pour des propositions sur mesure partout dans le monde, vous pouvez utiliser l'IA Claude avec votre propre clé API Anthropic (payante). Elle reste <b>uniquement sur cet appareil</b>.</p>
           <label class="field">Clé API
             <input id="api-key" type="password" placeholder="sk-ant-…" autocomplete="off">
           </label>
@@ -85,7 +86,7 @@
             </select>
           </label>
           <button id="save-key" class="btn primary">Enregistrer</button>
-          <p class="muted small">Sans clé, l'application propose un itinéraire de base hors-ligne, que vous pouvez modifier à la main. Créer une clé : console.anthropic.com</p>
+          <p class="muted small">Laissez vide pour rester sur le planificateur gratuit. Créer une clé : console.anthropic.com</p>
         </div>
         <div class="card">
           <h2>💾 Mes données</h2>

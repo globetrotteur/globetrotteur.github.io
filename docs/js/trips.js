@@ -131,7 +131,7 @@ export function openFutureForm(existing, preset = {}) {
         <div class="field">Vos envies<div class="chips" id="ff-int">${INTERESTS.map((i) => `<button type="button" class="chip ${t.interests.includes(i) ? 'on' : ''}" data-i="${i}">${i}</button>`).join('')}</div></div>
         <div class="field">Rythme<div class="segmented" id="ff-pace" style="margin-top:6px">${PACES.map((p) => `<button type="button" class="${p === t.pace ? 'active' : ''}" data-p="${p}">${p[0].toUpperCase() + p.slice(1)}</button>`).join('')}</div></div>
         <label class="field">Autre chose à savoir ? <span class="muted">(facultatif)</span><textarea name="wishes" placeholder="Ex. on adore les onsens, pas de musées trop longs, un jour de randonnée…">${esc(t.wishes)}</textarea></label>
-        ${hasAI() ? '' : '<div class="notice">💡 Sans clé API (Réglages), un itinéraire de base sera créé hors-ligne et vous pourrez le modifier à la main.</div>'}
+        ${hasAI() ? '' : '<div class="notice">💡 Itinéraire gratuit construit à partir de vrais lieux (plus de 50 pays) selon votre budget et vos envies. Tout reste modifiable.</div>'}
         <button class="btn primary block" type="submit">${existing ? '💾 Enregistrer' : '✨ Générer mon itinéraire'}</button>
         ${existing?.plan ? '<button class="btn block" type="button" id="ff-regen" style="margin-top:8px">💾 Enregistrer et régénérer tout l\'itinéraire</button>' : ''}
       </form>`;
@@ -204,7 +204,7 @@ function runGenerate(id) {
     const plan = await generatePlan(t, onP);
     const cur = getTrip(id); if (!cur) return;
     pushHistory(cur); cur.plan = plan; upsertTrip(cur);
-    toast(plan.source === 'ai' ? '✨ Itinéraire prêt !' : 'Itinéraire de base créé');
+    toast('✨ Itinéraire prêt !');
   });
 }
 
@@ -219,7 +219,7 @@ export function openFutureDetail(id) {
 
     let body;
     if (b) {
-      body = `<div class="card loading"><div class="spinner"></div><b>${esc(b.label)}</b><span class="muted small" id="ai-progress">${b.chars ? `${Math.round(b.chars / 5)} mots rédigés…` : "L'IA prépare vos activités (30 s à 1 min)"}</span></div>`;
+      body = `<div class="card loading"><div class="spinner"></div><b>${esc(b.label)}</b><span class="muted small" id="ai-progress">${b.chars ? `${Math.round(b.chars / 5)} mots rédigés…` : hasAI() ? "L'IA prépare vos activités (30 s à 1 min)" : 'Un instant…'}</span></div>`;
     } else if (!t.plan) {
       body = `<div class="card"><p>Pas encore d'itinéraire.</p><button class="btn primary block" data-act="gen">✨ Générer l'itinéraire</button></div>`;
     } else {
@@ -229,10 +229,10 @@ export function openFutureDetail(id) {
           <div class="small"><b>Coût estimé : ${money(total, t.currency)}</b> / budget ${money(t.budget, t.currency)}</div>
           <div class="budget-bar ${over ? 'over' : ''}"><div style="width:${pct}%"></div></div>
           <div class="small muted">${over ? `⚠️ Dépassement de ${money(total - t.budget, t.currency)} : demandez à l'IA « moins cher » ou ajustez les coûts.` : `Reste ${money(t.budget - total, t.currency)} pour les imprévus.`}</div>
-          ${t.plan.source === 'offline' ? '<div class="notice">Itinéraire de base (sans IA). Touchez une activité pour la modifier.</div>' : ''}
+          ${t.plan.source !== 'ai' ? '<div class="small muted" style="margin-top:8px">Proposition gratuite Globetrotter : prix indicatifs, vérifiez horaires et réservations. Touchez une activité pour la modifier.</div>' : ''}
         </div>
         <div class="ai-box">
-          <b>✨ Ajuster avec l'IA</b>
+          <b>✨ ${hasAI() ? 'Ajuster avec l\'IA' : 'Ajuster l\'itinéraire'}</b>
           <div class="suggest-chips">${QUICK_WISHES.map((w) => `<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>
           <textarea id="refine-text" placeholder="Ex. remplace le jour 3 par une excursion au Mont Fuji, ajoute un cours de cuisine…"></textarea>
           <div class="row-btns" style="margin:0">
@@ -292,8 +292,12 @@ export function openFutureDetail(id) {
       const req = el.querySelector('#refine-text').value.trim();
       if (!req) { toast('Décrivez ce que vous voulez changer'); return; }
       runAI(id, 'Modification de l\'itinéraire…', async (onP) => {
-        const plan = await refinePlan(getTrip(id), req, onP);
-        const cur = getTrip(id); pushHistory(cur); cur.plan = plan; upsertTrip(cur); toast('✨ Itinéraire mis à jour');
+        const { _notes, _pace, _interests, ...plan } = await refinePlan(getTrip(id), req, onP);
+        const cur = getTrip(id); pushHistory(cur); cur.plan = plan;
+        if (_pace) cur.pace = _pace;
+        if (_interests) cur.interests = _interests;
+        upsertTrip(cur);
+        toast(_notes?.length ? `✨ Ajusté : ${_notes.join(', ')}` : '✨ Itinéraire mis à jour', 3000);
       });
     });
     on('[data-act=undo]', () => {

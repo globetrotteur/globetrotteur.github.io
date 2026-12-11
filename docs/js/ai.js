@@ -1,6 +1,7 @@
 // Génération d'itinéraires avec Claude (API Anthropic, appelée directement depuis le navigateur
-// avec la clé de l'utilisateur). Sans clé, un itinéraire de base est construit hors-ligne.
+// avec la clé de l'utilisateur). Sans clé, le planificateur gratuit intégré (planner.js) prend le relais.
 import { getState } from './store.js';
+import { planTrip, planDay, refineOffline } from './planner.js';
 
 let AnthropicCtor = null;
 async function client() {
@@ -103,7 +104,7 @@ function friendlyError(err) {
 
 /** Génère un itinéraire complet. */
 export async function generatePlan(trip, onProgress) {
-  if (!hasAI()) return offlinePlan(trip);
+  if (!hasAI()) return planTrip(trip);
   try {
     const plan = await callClaude(
       `Propose un itinéraire complet de ${trip.days} jours avec activités pour ce voyage :\n${tripBrief(trip)}`,
@@ -114,7 +115,10 @@ export async function generatePlan(trip, onProgress) {
 
 /** Ajuste tout l'itinéraire selon une demande libre de l'utilisateur. */
 export async function refinePlan(trip, request, onProgress) {
-  if (!hasAI()) throw new Error("Ajoutez une clé API dans Réglages pour discuter avec l'IA. Vous pouvez modifier l'itinéraire à la main en attendant.");
+  if (!hasAI()) {
+    const { plan, notes, pace, interests } = refineOffline(trip, request);
+    return { ...plan, _notes: notes, _pace: pace, _interests: interests };
+  }
   try {
     const current = JSON.stringify({ summary: trip.plan.summary, days: trip.plan.days, tips: trip.plan.tips });
     const plan = await callClaude(
@@ -126,7 +130,7 @@ export async function refinePlan(trip, request, onProgress) {
 
 /** Régénère une seule journée. */
 export async function regenerateDay(trip, index, request, onProgress) {
-  if (!hasAI()) throw new Error("Ajoutez une clé API dans Réglages pour régénérer une journée avec l'IA.");
+  if (!hasAI()) return planDay(trip, index, request);
   try {
     const others = trip.plan.days.filter((_, i) => i !== index).map((d) => `Jour ${d.day} (${d.location}) : ${d.activities.map((a) => a.name).join(', ')}`).join('\n');
     const day = await callClaude(
@@ -134,48 +138,4 @@ export async function regenerateDay(trip, index, request, onProgress) {
       daySchema, onProgress);
     return { ...day, day: index + 1 };
   } catch (e) { throw friendlyError(e); }
-}
-
-// ---------------------------------------------------------------------------
-// Itinéraire de secours sans IA : un squelette équilibré que l'utilisateur complète.
-const IDEAS = {
-  Culture: ['Visite du centre historique', 'Musée principal de la ville', 'Visite guidée à pied', 'Monument emblématique'],
-  Nature: ['Randonnée dans un parc naturel', 'Point de vue panoramique', 'Jardin botanique', 'Balade au bord de l\'eau'],
-  Gastronomie: ['Marché local et dégustations', 'Cours de cuisine', 'Dîner dans un restaurant typique', 'Tournée street food'],
-  Plage: ['Journée plage', 'Snorkeling', 'Coucher de soleil sur la côte'],
-  Aventure: ['Activité sportive (kayak, vélo…)', 'Excursion d\'une journée', 'Randonnée sportive'],
-  Shopping: ['Quartier commerçant', 'Marché d\'artisanat'],
-  'Vie nocturne': ['Bar avec vue', 'Quartier animé le soir'],
-  Détente: ['Spa ou hammam', 'Café et lecture dans un parc'],
-  Famille: ['Parc d\'attractions ou zoo', 'Activité ludique pour enfants'],
-  Photo: ['Spots photo au lever du soleil', 'Quartier coloré à photographier'],
-};
-
-function offlinePlan(trip) {
-  const interests = trip.interests?.length ? trip.interests : ['Culture', 'Gastronomie', 'Nature'];
-  const perDay = Math.max(0, Math.round((trip.budget || 0) / Math.max(1, trip.days)));
-  const pool = interests.flatMap((i) => (IDEAS[i] || []).map((n) => [n, i]));
-  const days = [];
-  for (let d = 0; d < trip.days; d++) {
-    const pick = (k) => pool[(d * 2 + k) % pool.length];
-    const [a1] = pick(0); const [a2] = pick(1);
-    days.push({
-      day: d + 1,
-      title: d === 0 ? 'Arrivée et découverte' : d === trip.days - 1 ? 'Derniers moments et départ' : `Journée ${d + 1}`,
-      location: trip.destination,
-      activities: [
-        { time: '09:30', name: a1, description: 'À personnaliser : touchez pour modifier.', cost: Math.round(perDay * 0.2), category: 'autre' },
-        { time: '12:30', name: 'Déjeuner local', description: 'Spécialités du coin.', cost: Math.round(perDay * 0.15), category: 'gastronomie' },
-        { time: '15:00', name: a2, description: 'À personnaliser : touchez pour modifier.', cost: Math.round(perDay * 0.15), category: 'autre' },
-        { time: '20:00', name: 'Dîner', description: '', cost: Math.round(perDay * 0.15), category: 'gastronomie' },
-        { time: '22:00', name: 'Hébergement', description: 'Nuit sur place.', cost: Math.round(perDay * 0.35), category: 'hebergement' },
-      ],
-    });
-  }
-  return {
-    summary: `Itinéraire de base pour ${trip.destination} (généré sans IA). Ajoutez une clé API dans Réglages pour des suggestions personnalisées, ou modifiez chaque activité à la main.`,
-    days,
-    tips: ['Vérifiez les formalités d\'entrée (passeport, visa) avant de partir.', 'Gardez 10 % du budget pour les imprévus.'],
-    source: 'offline',
-  };
 }

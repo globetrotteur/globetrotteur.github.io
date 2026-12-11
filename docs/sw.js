@@ -1,8 +1,8 @@
 // Service worker : l'app fonctionne hors-ligne une fois chargée (sauf l'IA).
-const CACHE = 'globetrotter-v1';
+const CACHE = 'globetrotter-v2';
 const ASSETS = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
-  'js/app.js', 'js/store.js', 'js/map.js', 'js/trips.js', 'js/ai.js', 'js/ui.js',
+  'js/app.js', 'js/store.js', 'js/map.js', 'js/trips.js', 'js/ai.js', 'js/ui.js', 'js/planner.js', 'js/places-europe.js', 'js/places-world.js',
   'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/topojson-client.min.js', 'vendor/anthropic.mjs',
   'data/world-50m.json', 'data/continents.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
