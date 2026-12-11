@@ -9,7 +9,8 @@ Application mobile (web app installable) pour colorier sa carte du monde et pré
 **🗺️ Carte**
 - Carte du monde interactive (zoom, déplacement au doigt) : pays **visités** (vert), **envies** (orange) et autres (gris).
 - Touchez un pays pour choisir son statut, ou utilisez le **mode rapide** (« ✅ Visité », « ⭐ Envie », « ✖ Effacer ») pour colorier plusieurs pays à la suite.
-- Recherche de pays, statistiques (% du monde, par continent) et listes.
+- Recherche de pays, statistiques (% du monde, par continent).
+- « Listes » : onglets Visités / Envies / Autres pays, avec filtre et boutons « ✅ Fait », « ⭐ Envie », « Retirer » pour classer chaque pays en un geste.
 
 **🧳 Mes voyages**
 - **Futurs** : destination, budget, durée, nombre de voyageurs, envies et rythme → l'app propose un itinéraire jour par jour avec activités, horaires et coûts estimés.

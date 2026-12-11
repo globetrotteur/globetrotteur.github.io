@@ -98,33 +98,108 @@ searchInput.addEventListener('input', () => {
 });
 searchInput.addEventListener('blur', () => setTimeout(() => { results.hidden = true; }, 200));
 
-// ---------- Listes & stats par continent ----------
-$('#stats-card').addEventListener('click', () => {
+// ---------- Listes : visités, envies et tous les autres pays ----------
+let listTab = null;
+const TAB_LABELS = { visited: '✅ Visités', wish: '⭐ Envies', none: '🌍 Autres' };
+const ACTIONS = {
+  none: [['visited', '✅ Fait', 'act-visited'], ['wish', '⭐ Envie', 'act-wish']],
+  visited: [['wish', '⭐ Envie', 'act-wish'], ['none', 'Retirer', 'act-none']],
+  wish: [['visited', '✅ Fait', 'act-visited'], ['none', 'Retirer', 'act-none']],
+};
+const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+function continentStats() {
+  const st = getState().countries;
+  const byCont = {};
+  COUNTRIES.forEach((c) => {
+    if (c.cont === 'AN') return;
+    byCont[c.cont] ??= { total: 0, visited: 0 };
+    byCont[c.cont].total++;
+    if (st[c.code] === 'visited') byCont[c.cont].visited++;
+  });
+  return `<h3>Par continent</h3>${Object.entries(byCont).sort((a, b) => b[1].visited - a[1].visited || a[0].localeCompare(b[0])).map(([k, v]) => `
+    <div class="cont-bar"><span class="lbl">${esc(CONTINENTS[k])}</span><div class="bar"><div style="width:${(v.visited / v.total) * 100}%"></div></div><span>${v.visited}/${v.total}</span></div>`).join('')}`;
+}
+
+function openLists() {
+  const st0 = getState().countries;
+  if (!listTab) listTab = Object.values(st0).includes('visited') ? 'visited' : 'none';
   openSheet((el) => {
-    const st = getState().countries;
-    const byCont = {};
-    COUNTRIES.forEach((c) => {
-      if (c.cont === 'AN') return;
-      byCont[c.cont] ??= { total: 0, visited: 0 };
-      byCont[c.cont].total++;
-      if (st[c.code] === 'visited') byCont[c.cont].visited++;
-    });
-    const list = (status) => COUNTRIES.filter((c) => st[c.code] === status);
-    const section = (title, status) => {
-      const items = list(status);
-      return `<div class="list-section"><h3>${title} (${items.length})</h3>${items.length
-        ? items.map((c) => `<div class="country-row"><span>${flag(c.code)} ${esc(c.name)}</span><button class="btn small" data-open="${c.code}">Changer</button></div>`).join('')
-        : '<p class="muted small">Aucun pour l\'instant — touchez un pays sur la carte.</p>'}</div>`;
-    };
     el.innerHTML = `${sheetHead('Mes pays')}
-      <div class="card"><h3>Par continent</h3>${Object.entries(byCont).sort((a, b) => b[1].visited - a[1].visited).map(([k, v]) => `
-        <div class="cont-bar"><span class="lbl">${esc(CONTINENTS[k])}</span><div class="bar"><div style="width:${(v.visited / v.total) * 100}%"></div></div><span>${v.visited}/${v.total}</span></div>`).join('')}</div>
-      <div class="card">${section('✅ Visités', 'visited')}</div>
-      <div class="card">${section("⭐ J'aimerais y aller", 'wish')}</div>`;
+      <div class="card" id="cont-card">${continentStats()}</div>
+      <div class="list-controls">
+        <div class="segmented" id="list-tabs">${Object.keys(TAB_LABELS).map((k) => `<button data-lt="${k}" class="${k === listTab ? 'active' : ''}"></button>`).join('')}</div>
+        <input type="search" id="list-search" placeholder="Filtrer les pays…" autocomplete="off">
+      </div>
+      <div id="lists-body"></div>`;
     bindClose(el);
-    el.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => { closeAllSheets(); world.focus(b.dataset.open, true); openCountry(b.dataset.open); });
+    const body = el.querySelector('#lists-body');
+    const search = el.querySelector('#list-search');
+
+    const counts = () => {
+      const st = getState().countries;
+      const n = { visited: 0, wish: 0, none: 0 };
+      COUNTRIES.forEach((c) => { n[st[c.code] || 'none']++; });
+      el.querySelectorAll('[data-lt]').forEach((b) => { b.textContent = `${TAB_LABELS[b.dataset.lt]} (${n[b.dataset.lt]})`; });
+    };
+
+    const row = (c) => `<div class="country-row" data-row="${c.code}">
+        <button class="cr-name" data-open="${c.code}">${flag(c.code)} ${esc(c.name)}</button>
+        <div class="cr-actions">${ACTIONS[listTab].map(([s, label, cls]) => `<button class="cr-btn ${cls}" data-set="${s}" data-code="${c.code}">${label}</button>`).join('')}</div>
+      </div>`;
+
+    const renderBody = () => {
+      const st = getState().countries;
+      const q = norm(search.value.trim());
+      const items = COUNTRIES.filter((c) => (st[c.code] || 'none') === listTab && (!q || norm(c.name).includes(q)));
+      if (!items.length) {
+        body.innerHTML = `<div class="empty small">${q ? 'Aucun pays ne correspond.' : listTab === 'none' ? '🎉 Vous avez classé tous les pays !' : 'Aucun pour l\'instant : ajoutez-en depuis l\'onglet « 🌍 Autres ».'}</div>`;
+        return;
+      }
+      // Regroupement par continent (en-têtes cliquables pour replier).
+      const groups = {};
+      items.forEach((c) => { (groups[c.cont] ??= []).push(c); });
+      body.innerHTML = Object.keys(groups).sort((a, b) => CONTINENTS[a].localeCompare(CONTINENTS[b], 'fr')).map((k) => `
+        <div class="card list-group">
+          <h3>${esc(CONTINENTS[k])} <span class="muted small">${groups[k].length}</span></h3>
+          ${groups[k].map(row).join('')}
+        </div>`).join('');
+    };
+
+    body.addEventListener('click', (e) => {
+      const set = e.target.closest('[data-set]');
+      if (set) {
+        const code = set.dataset.code;
+        const c = countryByCode(code);
+        applyStatus(code, set.dataset.set);
+        toast(`${flag(code)} ${c.name} : ${LABELS[set.dataset.set]}`);
+        const r = body.querySelector(`[data-row="${code}"]`);
+        r.classList.add('leaving');
+        setTimeout(() => {
+          const group = r.closest('.list-group');
+          r.remove();
+          if (group && !group.querySelector('.country-row')) group.remove();
+          if (!body.querySelector('.country-row')) renderBody();
+          else group?.querySelector('h3 span') && (group.querySelector('h3 span').textContent = group.querySelectorAll('.country-row').length);
+        }, 220);
+        counts();
+        el.querySelector('#cont-card').innerHTML = continentStats();
+        return;
+      }
+      const open = e.target.closest('[data-open]');
+      if (open) { closeAllSheets(); world.focus(open.dataset.open, true); openCountry(open.dataset.open); }
+    });
+    el.querySelectorAll('[data-lt]').forEach((b) => b.addEventListener('click', () => {
+      listTab = b.dataset.lt;
+      el.querySelectorAll('[data-lt]').forEach((x) => x.classList.toggle('active', x === b));
+      renderBody();
+    }));
+    search.addEventListener('input', renderBody);
+    counts();
+    renderBody();
   }, { full: true });
-});
+}
+$('#stats-card').addEventListener('click', openLists);
 
 // ---------- Réglages ----------
 function initSettings() {

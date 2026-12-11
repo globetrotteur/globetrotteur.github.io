@@ -1,5 +1,5 @@
 // Service worker : l'app fonctionne hors-ligne une fois chargée (sauf l'IA).
-const CACHE = 'globetrotter-v3';
+const CACHE = 'globetrotter-v4';
 const ASSETS = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/store.js', 'js/map.js', 'js/trips.js', 'js/ai.js', 'js/ui.js', 'js/planner.js', 'js/places-europe.js', 'js/places-world.js',
