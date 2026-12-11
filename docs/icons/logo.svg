@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1740 512">
+  <title>Globetrotter</title>
+  <g>
+    <rect width="512" height="512" rx="112" fill="#0f3d5e"/>
+    <path d="M92 360 C 60 250, 150 120, 300 96" fill="none" stroke="#f2a93b" stroke-width="26" stroke-linecap="round" stroke-dasharray="2 46"/>
+    <circle cx="370" cy="104" r="24" fill="#f2a93b"/>
+    <path d="M256 448 C 214 384 140 316 140 232 A116 116 0 1 1 372 232 C 372 316 298 384 256 448 Z" fill="#ffffff"/>
+    <circle cx="256" cy="232" r="78" fill="#2e9d6a"/>
+    <g fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round">
+      <ellipse cx="256" cy="232" rx="34" ry="78"/><path d="M178 232 H334"/>
+      <path d="M190 192 Q256 176 322 192"/><path d="M190 272 Q256 288 322 272"/>
+    </g>
+  </g>
+  <text x="580" y="318" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="190" font-weight="800" fill="#0f3d5e" letter-spacing="-4">Globe<tspan fill="#2e9d6a">trotter</tspan></text>
+</svg>

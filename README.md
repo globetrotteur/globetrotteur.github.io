@@ -1,4 +1,6 @@
-# 🌍 Globetrotter
+<p align="center"><img src="docs/icons/logo.svg" alt="Globetrotter" width="420"></p>
+
+# Globetrotter
 
 Application mobile (web app installable) pour colorier sa carte du monde et préparer ses voyages.
 

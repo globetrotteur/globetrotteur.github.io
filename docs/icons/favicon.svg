@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Globetrotter</title>
+  <rect width="512" height="512" rx="112" fill="#0f3d5e"/>
+  <path d="M256 470 C 206 396 112 318 112 220 A144 144 0 1 1 400 220 C 400 318 306 396 256 470 Z" fill="#ffffff"/>
+  <circle cx="256" cy="220" r="96" fill="#2e9d6a"/>
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round">
+    <ellipse cx="256" cy="220" rx="40" ry="96"/>
+    <path d="M160 220 H352"/>
+  </g>
+  <circle cx="408" cy="96" r="44" fill="#f2a93b"/>
+</svg>

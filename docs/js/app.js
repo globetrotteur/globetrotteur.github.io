@@ -185,11 +185,12 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   if (!Object.keys(getState().countries).length && !localStorage.getItem('gt-welcomed')) {
     localStorage.setItem('gt-welcomed', '1');
     openSheet((el) => {
-      el.innerHTML = `${sheetHead('Bienvenue sur Globetrotter 🌍')}
+      el.innerHTML = `${sheetHead('Bienvenue 🌍')}
+        <img src="icons/logo.svg" alt="Globetrotter" style="display:block;width:78%;max-width:320px;margin:4px auto 14px">
         <p>Coloriez votre carte du monde :</p>
         <p>👆 <b>Touchez un pays</b> pour indiquer si vous l'avez visité ✅ ou si vous aimeriez y aller ⭐.</p>
         <p>⚡ Pour aller plus vite, choisissez <b>« ✅ Visité »</b> en bas de l'écran, puis touchez tous vos pays à la suite.</p>
-        <p>🧳 Dans <b>Voyages</b>, préparez vos prochains séjours avec l'IA et gardez une trace de vos voyages passés.</p>
+        <p>🧳 Dans <b>Voyages</b>, obtenez un itinéraire gratuit pour vos prochains séjours et gardez une trace de vos voyages passés.</p>
         <button class="btn primary block" data-close>C'est parti !</button>`;
       bindClose(el);
     });

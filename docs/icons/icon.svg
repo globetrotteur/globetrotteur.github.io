@@ -1,8 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="110" fill="#0f3d5e"/>
-  <circle cx="256" cy="256" r="170" fill="#cfe6f3"/>
-  <path d="M150 190c30-20 60-10 80 10s10 50-15 60-35 40-20 70-30 30-50 0-30-60-20-90 5-40 25-50z" fill="#2e9d6a"/>
-  <path d="M290 140c40 0 80 20 100 60s0 60-30 55-45 20-40 50-20 60-45 50-20-50-10-80-15-40-10-70 10-65 35-65z" fill="#f2a93b"/>
-  <path d="M256 86a170 170 0 1 0 0.1 0z" fill="none" stroke="#fff" stroke-width="14"/>
-  <path d="M360 120l50-30-20 55z" fill="#fff"/>
+  <title>Globetrotter</title>
+  <rect width="512" height="512" rx="112" fill="#0f3d5e"/>
+  <!-- trajectoire de voyage -->
+  <path d="M92 360 C 60 250, 150 120, 300 96" fill="none" stroke="#f2a93b" stroke-width="26" stroke-linecap="round" stroke-dasharray="2 46"/>
+  <circle cx="370" cy="104" r="24" fill="#f2a93b"/>
+  <!-- épingle -->
+  <path d="M256 448 C 214 384 140 316 140 232 A116 116 0 1 1 372 232 C 372 316 298 384 256 448 Z" fill="#ffffff"/>
+  <!-- globe -->
+  <circle cx="256" cy="232" r="78" fill="#2e9d6a"/>
+  <g fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round">
+    <ellipse cx="256" cy="232" rx="34" ry="78"/>
+    <path d="M178 232 H334"/>
+    <path d="M190 192 Q256 176 322 192"/>
+    <path d="M190 272 Q256 288 322 272"/>
+  </g>
 </svg>
